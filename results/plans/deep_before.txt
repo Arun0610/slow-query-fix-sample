@@ -1,0 +1,46 @@
+-- Count query
+-- parameters: [delivered]
+SELECT count(*) FROM orders WHERE true AND status = $1
+
+Finalize Aggregate  (cost=51573.60..51573.61 rows=1 width=8) (actual time=205.676..208.865 rows=1 loops=1)
+  Buffers: shared hit=15074 read=17206
+  ->  Gather  (cost=51573.39..51573.60 rows=2 width=8) (actual time=205.465..208.856 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=15074 read=17206
+        ->  Partial Aggregate  (cost=50573.39..50573.40 rows=1 width=8) (actual time=185.844..185.845 rows=1 loops=3)
+              Buffers: shared hit=15074 read=17206
+              ->  Parallel Seq Scan on orders  (cost=0.00..47905.14 rows=1067301 width=0) (actual time=0.227..137.025 rows=849987 loops=3)
+                    Filter: (status = 'delivered'::text)
+                    Rows Removed by Filter: 150013
+                    Buffers: shared hit=15074 read=17206
+Planning Time: 0.113 ms
+Execution Time: 208.900 ms
+
+-- Page query (followed by one customer lookup per row)
+-- parameters: [delivered]
+SELECT * FROM orders WHERE true AND status = $1 ORDER BY created_at DESC, id DESC LIMIT 50 OFFSET 99950
+
+Limit  (cost=240394.18..240400.01 rows=50 width=51) (actual time=517.260..532.629 rows=50 loops=1)
+  Buffers: shared hit=15258 read=17110, temp read=23826 written=43767
+  ->  Gather Merge  (cost=228732.53..477786.82 rows=2134602 width=51) (actual time=491.285..526.617 rows=100000 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=15258 read=17110, temp read=23826 written=43767
+        ->  Sort  (cost=227732.51..230400.76 rows=1067301 width=51) (actual time=442.694..447.023 rows=33627 loops=3)
+              Sort Key: created_at DESC, id DESC
+              Sort Method: external merge  Disk: 53016kB
+              Buffers: shared hit=15258 read=17110, temp read=23826 written=43767
+              Worker 0:  Sort Method: external merge  Disk: 68312kB
+              Worker 1:  Sort Method: external merge  Disk: 53536kB
+              ->  Parallel Seq Scan on orders  (cost=0.00..47905.14 rows=1067301 width=51) (actual time=1.783..135.776 rows=849987 loops=3)
+                    Filter: (status = 'delivered'::text)
+                    Rows Removed by Filter: 150013
+                    Buffers: shared hit=15170 read=17110
+Planning Time: 0.117 ms
+JIT:
+  Functions: 8
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 0.923 ms, Inlining 0.000 ms, Optimization 0.580 ms, Emission 7.053 ms, Total 8.557 ms
+Execution Time: 535.811 ms
+

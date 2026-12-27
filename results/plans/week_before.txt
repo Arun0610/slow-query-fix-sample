@@ -1,0 +1,42 @@
+-- Count query
+-- parameters: [2026-03-02 00:00:00 +0000 UTC 2026-03-08 00:00:00 +0000 UTC]
+SELECT count(*) FROM orders WHERE true AND (created_at AT TIME ZONE 'UTC')::date >= $1 AND (created_at AT TIME ZONE 'UTC')::date <= $2
+
+Finalize Aggregate  (cost=64546.11..64546.12 rows=1 width=8) (actual time=170.663..170.726 rows=1 loops=1)
+  Buffers: shared hit=16096 read=16184
+  ->  Gather  (cost=64545.90..64546.11 rows=2 width=8) (actual time=170.652..170.718 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16096 read=16184
+        ->  Partial Aggregate  (cost=63545.90..63545.91 rows=1 width=8) (actual time=151.900..151.901 rows=1 loops=3)
+              Buffers: shared hit=16096 read=16184
+              ->  Parallel Seq Scan on orders  (cost=0.00..63530.27 rows=6250 width=0) (actual time=101.883..151.625 rows=6390 loops=3)
+                    Filter: ((((created_at AT TIME ZONE 'UTC'::text))::date >= '2026-03-02'::date) AND (((created_at AT TIME ZONE 'UTC'::text))::date <= '2026-03-08'::date))
+                    Rows Removed by Filter: 993610
+                    Buffers: shared hit=16096 read=16184
+Planning Time: 0.091 ms
+Execution Time: 170.753 ms
+
+-- Page query (followed by one customer lookup per row)
+-- parameters: [2026-03-02 00:00:00 +0000 UTC 2026-03-08 00:00:00 +0000 UTC]
+SELECT * FROM orders WHERE true AND (created_at AT TIME ZONE 'UTC')::date >= $1 AND (created_at AT TIME ZONE 'UTC')::date <= $2 ORDER BY created_at DESC, id DESC LIMIT 50 OFFSET 0
+
+Limit  (cost=64737.92..64743.75 rows=50 width=51) (actual time=167.845..168.330 rows=50 loops=1)
+  Buffers: shared hit=16184 read=16184
+  ->  Gather Merge  (cost=64737.92..66196.35 rows=12500 width=51) (actual time=167.843..168.324 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16184 read=16184
+        ->  Sort  (cost=63737.89..63753.52 rows=6250 width=51) (actual time=151.017..151.021 rows=34 loops=3)
+              Sort Key: created_at DESC, id DESC
+              Sort Method: top-N heapsort  Memory: 33kB
+              Buffers: shared hit=16184 read=16184
+              Worker 0:  Sort Method: top-N heapsort  Memory: 34kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 33kB
+              ->  Parallel Seq Scan on orders  (cost=0.00..63530.27 rows=6250 width=51) (actual time=83.695..150.213 rows=6390 loops=3)
+                    Filter: ((((created_at AT TIME ZONE 'UTC'::text))::date >= '2026-03-02'::date) AND (((created_at AT TIME ZONE 'UTC'::text))::date <= '2026-03-08'::date))
+                    Rows Removed by Filter: 993610
+                    Buffers: shared hit=16096 read=16184
+Planning Time: 0.106 ms
+Execution Time: 168.354 ms
+

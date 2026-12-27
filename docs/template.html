@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Slow query fix: before and after</title>
+<meta name="claude:search" content="Benchmark results for a sample project that speeds up a Go and PostgreSQL endpoint over 3 million rows. Shows before and after response times as bars, the full EXPLAIN ANALYZE output for four requests, and what the new indexes cost. A performance case study in black, white and mint.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#000);--ink:light-dark(#000,#fff);--soft:light-dark(#555,#b5b5b5);--line:light-dark(#d6d6d6,#3a3a3a);--field:light-dark(#b8f5d0,#0d3a22);--new:light-dark(#0b7a43,#b8f5d0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:30px}h3{font-size:19px}p{margin:0;max-width:68ch}
+.wrap{max-width:1240px;margin:auto;padding:0 24px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);text-align:right}th:first-child{text-align:left;font-weight:400}thead th{font-weight:600}
+pre,.scroll{overflow-x:auto}pre{font-size:13px;line-height:1.45;padding:14px;border:1px solid var(--line);margin:0 0 12px}
+summary{cursor:pointer;padding:11px 0;font-weight:600}:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+@media(max-width:600px){.wrap{padding:0 16px}table{font-size:14px}.scroll .name{position:sticky;left:0;width:36vw;background:var(--bg)}}
+</style></head><body>
+<style>
+.hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.hero>div{padding:44px max(24px,calc((100vw - 1240px)/2 + 24px));display:grid;gap:18px;align-content:center}
+.hero .say{background:var(--field);padding-right:32px}.hero .show{padding-left:32px}
+.hero ul{list-style:none;margin:0;padding:0;display:grid;gap:18px}.hero li{display:grid;gap:5px}
+.bar{display:flex;align-items:center;gap:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar i{height:20px;min-width:2px;background:var(--ink);flex:none}.bar.new i{background:var(--new)}.bar.new span{font-weight:600}
+@media(max-width:730px){.hero>div,.hero .show{padding:28px 16px}}
+</style>
+<header class="hero"><div class="say">
+<p><strong>Sample project, not client work.</strong> The data is synthetic. The timings are real.</p>
+<h1>From up to 565 ms down to about 1&nbsp;ms, with the same rows returned</h1>
+<p>A Go endpoint lists orders from a PostgreSQL table with 3 million rows. It got fast through matching indexes, rewritten queries and a different way to page through results.</p>
+</div><div class="show"><h2 style="font-size:19px">Median response time</h2><ul>{{BARS}}</ul></div></header>
+<style>main.wrap{display:grid;gap:64px;padding-block:56px}section{display:grid;gap:18px}.win{font-weight:600;background:var(--field)}td.win{padding-right:12px}</style>
+<main class="wrap">
+<section><h2>Indexes alone were not enough</h2>
+<p>Each half of the fix was measured on its own. For the week filter, adding indexes changed nothing useful, because the old query couldn't use them. For page 2,000, the new query without an index was slower than the old one.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Median time for each combination"><table><thead><tr><th class="name">Median, ms</th><th>Neither</th><th>Indexes only</th><th>New queries only</th><th>Both</th></tr></thead><tbody>{{GRID}}</tbody></table></div></section>
+<style>.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:44px 48px}article{display:grid;gap:12px;align-content:start}</style>
+<section><h2>What was slow in each request</h2><div class="cases">{{CASES}}</div>
+<p>The before version also ran one extra query per order to fetch its customer. That is 50 more round trips on every page, and a single join replaced them.</p></section>
+<style>.cost{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:28px 40px}.cost b{display:block;font:700 30px/1.15 "Space Grotesk",sans-serif;margin-bottom:6px}</style>
+<section><h2>What the fix costs</h2><div class="cost">
+<p><b>{{IDX}} MB of disk</b>for four indexes. The orders table itself is {{TABLE}} MB.</p>
+<p><b>Slower inserts</b>100,000 new orders take {{INS1}} s instead of {{INS0}} s.</p>
+<p><b>No page numbers</b>The new endpoint has no exact total and only moves to the next page. Email search needs at least 3 characters.</p></div></section>
+<section><h2>How it was measured</h2>
+<p>PostgreSQL 16.16 with default settings and Go 1.27.5, on a Linux machine with 2 CPU cores. Each case is 40 HTTP requests sent one at a time after a warm-up, then 10 seconds with 8 requests in flight. The database, API and test client shared the machine, so there is no network delay in these numbers. Caches were warm.</p>
+<p>An automated test pages through both versions and checks that they return the same orders.</p></section>
+</main></body></html>

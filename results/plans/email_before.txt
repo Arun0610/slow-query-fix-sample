@@ -1,0 +1,62 @@
+-- Count query
+-- parameters: [%asha.patel77%]
+SELECT count(*) FROM orders WHERE true AND customer_id IN (SELECT id FROM customers WHERE lower(email) LIKE $1)
+
+Finalize Aggregate  (cost=51056.49..51056.50 rows=1 width=8) (actual time=204.040..207.467 rows=1 loops=1)
+  Buffers: shared hit=16310 read=17206
+  ->  Gather  (cost=51056.27..51056.48 rows=2 width=8) (actual time=203.840..207.458 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16310 read=17206
+        ->  Partial Aggregate  (cost=50056.27..50056.28 rows=1 width=8) (actual time=183.165..183.167 rows=1 loops=3)
+              Buffers: shared hit=16310 read=17206
+              ->  Parallel Hash Join  (cost=1994.43..50055.96 rows=125 width=0) (actual time=13.403..183.126 rows=139 loops=3)
+                    Hash Cond: (orders.customer_id = customers.id)
+                    Buffers: shared hit=16310 read=17206
+                    ->  Parallel Seq Scan on orders  (cost=0.00..44780.11 rows=1250011 width=8) (actual time=0.009..77.618 rows=1000000 loops=3)
+                          Buffers: shared hit=15074 read=17206
+                    ->  Parallel Hash  (cost=1994.35..1994.35 rows=6 width=8) (actual time=10.604..10.605 rows=5 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 40kB
+                          Buffers: shared hit=1112
+                          ->  Parallel Seq Scan on customers  (cost=0.00..1994.35 rows=6 width=8) (actual time=12.608..15.799 rows=7 loops=2)
+                                Filter: (lower(email) ~~ '%asha.patel77%'::text)
+                                Rows Removed by Filter: 49993
+                                Buffers: shared hit=1112
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.240 ms
+Execution Time: 207.512 ms
+
+-- Page query (followed by one customer lookup per row)
+-- parameters: [%asha.patel77%]
+SELECT * FROM orders WHERE true AND customer_id IN (SELECT id FROM customers WHERE lower(email) LIKE $1) ORDER BY created_at DESC, id DESC LIMIT 50 OFFSET 0
+
+Limit  (cost=51060.14..51065.97 rows=50 width=51) (actual time=200.780..204.206 rows=50 loops=1)
+  Buffers: shared hit=16370 read=17206
+  ->  Gather Merge  (cost=51060.14..51089.30 rows=250 width=51) (actual time=200.778..204.199 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16370 read=17206
+        ->  Sort  (cost=50060.11..50060.42 rows=125 width=51) (actual time=184.623..184.629 rows=38 loops=3)
+              Sort Key: orders.created_at DESC, orders.id DESC
+              Sort Method: top-N heapsort  Memory: 34kB
+              Buffers: shared hit=16370 read=17206
+              Worker 0:  Sort Method: top-N heapsort  Memory: 33kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 34kB
+              ->  Parallel Hash Join  (cost=1994.43..50055.96 rows=125 width=51) (actual time=14.767..184.488 rows=139 loops=3)
+                    Hash Cond: (orders.customer_id = customers.id)
+                    Buffers: shared hit=16282 read=17206
+                    ->  Parallel Seq Scan on orders  (cost=0.00..44780.11 rows=1250011 width=51) (actual time=0.471..85.111 rows=1000000 loops=3)
+                          Buffers: shared hit=15074 read=17206
+                    ->  Parallel Hash  (cost=1994.35..1994.35 rows=6 width=8) (actual time=11.601..11.602 rows=5 loops=3)
+                          Buckets: 1024  Batches: 1  Memory Usage: 72kB
+                          Buffers: shared hit=1112
+                          ->  Parallel Seq Scan on customers  (cost=0.00..1994.35 rows=6 width=8) (actual time=9.055..11.542 rows=5 loops=3)
+                                Filter: (lower(email) ~~ '%asha.patel77%'::text)
+                                Rows Removed by Filter: 33329
+                                Buffers: shared hit=1112
+Planning:
+  Buffers: shared hit=6
+Planning Time: 0.216 ms
+Execution Time: 204.235 ms
+

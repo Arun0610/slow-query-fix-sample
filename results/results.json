@@ -1,0 +1,144 @@
+{
+  "server": "PostgreSQL 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)",
+  "cpus": 2,
+  "go": "go1.27.5",
+  "orders": 3000000,
+  "customers": 100000,
+  "requests_per_case": 40,
+  "latency": {
+    "deep": {
+      "v1_indexed": {
+        "p50_ms": 191.752,
+        "p95_ms": 196.627
+      },
+      "v1_no_index": {
+        "p50_ms": 565.456,
+        "p95_ms": 709.426
+      },
+      "v2_indexed": {
+        "p50_ms": 0.872,
+        "p95_ms": 1.043
+      },
+      "v2_no_index": {
+        "p50_ms": 675.769,
+        "p95_ms": 687.188
+      }
+    },
+    "email": {
+      "v1_indexed": {
+        "p50_ms": 77.177,
+        "p95_ms": 106.961
+      },
+      "v1_no_index": {
+        "p50_ms": 311.829,
+        "p95_ms": 359.052
+      },
+      "v2_indexed": {
+        "p50_ms": 1.346,
+        "p95_ms": 1.63
+      },
+      "v2_no_index": {
+        "p50_ms": 122.418,
+        "p95_ms": 185.588
+      }
+    },
+    "status": {
+      "v1_indexed": {
+        "p50_ms": 13.863,
+        "p95_ms": 16.792
+      },
+      "v1_no_index": {
+        "p50_ms": 213.022,
+        "p95_ms": 259.524
+      },
+      "v2_indexed": {
+        "p50_ms": 0.836,
+        "p95_ms": 1.001
+      },
+      "v2_no_index": {
+        "p50_ms": 105.416,
+        "p95_ms": 135.52
+      }
+    },
+    "week": {
+      "v1_indexed": {
+        "p50_ms": 429.147,
+        "p95_ms": 529.448
+      },
+      "v1_no_index": {
+        "p50_ms": 386.958,
+        "p95_ms": 546.059
+      },
+      "v2_indexed": {
+        "p50_ms": 0.675,
+        "p95_ms": 0.797
+      },
+      "v2_no_index": {
+        "p50_ms": 98.801,
+        "p95_ms": 141.803
+      }
+    }
+  },
+  "load": {
+    "deep": {
+      "v1_no_index": {
+        "requests_per_second": 1.5117223862772455,
+        "p50_ms": 3719.113,
+        "p95_ms": 8888.923
+      },
+      "v2_indexed": {
+        "requests_per_second": 2710.725583042574,
+        "p50_ms": 2.786,
+        "p95_ms": 5.341
+      }
+    },
+    "email": {
+      "v1_no_index": {
+        "requests_per_second": 3.1430549545129884,
+        "p50_ms": 1850.176,
+        "p95_ms": 4349.597
+      },
+      "v2_indexed": {
+        "requests_per_second": 1336.9469895839613,
+        "p50_ms": 5.799,
+        "p95_ms": 10.607
+      }
+    },
+    "status": {
+      "v1_no_index": {
+        "requests_per_second": 4.663583990403551,
+        "p50_ms": 1269.857,
+        "p95_ms": 2986.137
+      },
+      "v2_indexed": {
+        "requests_per_second": 2801.3892817911583,
+        "p50_ms": 2.69,
+        "p95_ms": 5.133
+      }
+    },
+    "week": {
+      "v1_no_index": {
+        "requests_per_second": 2.396706647899977,
+        "p50_ms": 2395.086,
+        "p95_ms": 5908.23
+      },
+      "v2_indexed": {
+        "requests_per_second": 3197.148219845256,
+        "p50_ms": 2.347,
+        "p95_ms": 4.525
+      }
+    }
+  },
+  "insert_ms": {
+    "indexed": 945,
+    "no_index": 439
+  },
+  "index_bytes": {
+    "customers_email_trgm_idx": 5603328,
+    "orders_created_idx": 94519296,
+    "orders_customer_created_idx": 121683968,
+    "orders_status_created_idx": 146546688
+  },
+  "orders_bytes": 264437760,
+  "note": "Synthetic data. Sample project, not client work."
+}

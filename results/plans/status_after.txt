@@ -1,0 +1,28 @@
+-- The only query
+-- parameters: [pending]
+SELECT o.id, o.status, o.total_cents, o.created_at, c.id, c.name, c.email
+FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE true AND o.status = $1
+ORDER BY o.created_at DESC, o.id DESC
+LIMIT 51
+
+Limit  (cost=0.73..71.17 rows=51 width=76) (actual time=0.044..0.146 rows=51 loops=1)
+  Buffers: shared hit=188
+  ->  Nested Loop  (cost=0.73..117805.21 rows=85297 width=76) (actual time=0.044..0.142 rows=51 loops=1)
+        Buffers: shared hit=188
+        ->  Index Scan using orders_status_created_idx on orders o  (cost=0.43..94295.21 rows=85297 width=37) (actual time=0.007..0.019 rows=51 loops=1)
+              Index Cond: (status = 'pending'::text)
+              Buffers: shared hit=35
+        ->  Memoize  (cost=0.30..0.39 rows=1 width=47) (actual time=0.002..0.002 rows=1 loops=51)
+              Cache Key: o.customer_id
+              Cache Mode: logical
+              Hits: 0  Misses: 51  Evictions: 0  Overflows: 0  Memory Usage: 8kB
+              Buffers: shared hit=153
+              ->  Index Scan using customers_pkey on customers c  (cost=0.29..0.38 rows=1 width=47) (actual time=0.002..0.002 rows=1 loops=51)
+                    Index Cond: (id = o.customer_id)
+                    Buffers: shared hit=153
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.149 ms
+Execution Time: 0.210 ms
+

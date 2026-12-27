@@ -1,0 +1,42 @@
+-- Count query
+-- parameters: [pending]
+SELECT count(*) FROM orders WHERE true AND status = $1
+
+Finalize Aggregate  (cost=48994.31..48994.32 rows=1 width=8) (actual time=123.683..123.760 rows=1 loops=1)
+  Buffers: shared hit=16096 read=16184
+  ->  Gather  (cost=48994.10..48994.31 rows=2 width=8) (actual time=123.672..123.753 rows=3 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16096 read=16184
+        ->  Partial Aggregate  (cost=47994.10..47994.11 rows=1 width=8) (actual time=117.631..117.632 rows=1 loops=3)
+              Buffers: shared hit=16096 read=16184
+              ->  Parallel Seq Scan on orders  (cost=0.00..47905.14 rows=35584 width=0) (actual time=0.014..115.610 rows=30082 loops=3)
+                    Filter: (status = 'pending'::text)
+                    Rows Removed by Filter: 969918
+                    Buffers: shared hit=16096 read=16184
+Planning Time: 0.105 ms
+Execution Time: 123.797 ms
+
+-- Page query (followed by one customer lookup per row)
+-- parameters: [pending]
+SELECT * FROM orders WHERE true AND status = $1 ORDER BY created_at DESC, id DESC LIMIT 50 OFFSET 0
+
+Limit  (cost=50087.23..50093.07 rows=50 width=51) (actual time=81.605..85.415 rows=50 loops=1)
+  Buffers: shared hit=16184 read=16184
+  ->  Gather Merge  (cost=50087.23..58390.75 rows=71168 width=51) (actual time=81.602..85.408 rows=50 loops=1)
+        Workers Planned: 2
+        Workers Launched: 2
+        Buffers: shared hit=16184 read=16184
+        ->  Sort  (cost=49087.21..49176.17 rows=35584 width=51) (actual time=77.921..77.924 rows=44 loops=3)
+              Sort Key: created_at DESC, id DESC
+              Sort Method: top-N heapsort  Memory: 34kB
+              Buffers: shared hit=16184 read=16184
+              Worker 0:  Sort Method: top-N heapsort  Memory: 34kB
+              Worker 1:  Sort Method: top-N heapsort  Memory: 34kB
+              ->  Parallel Seq Scan on orders  (cost=0.00..47905.14 rows=35584 width=51) (actual time=0.010..74.581 rows=30082 loops=3)
+                    Filter: (status = 'pending'::text)
+                    Rows Removed by Filter: 969918
+                    Buffers: shared hit=16096 read=16184
+Planning Time: 0.120 ms
+Execution Time: 85.438 ms
+

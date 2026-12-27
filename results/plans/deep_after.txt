@@ -1,0 +1,30 @@
+-- The only query
+-- parameters: [delivered 2026-10-18 03:01:32 +0000 UTC 2882463]
+SELECT o.id, o.status, o.total_cents, o.created_at, c.id, c.name, c.email
+FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE true AND o.status = $1 AND (o.created_at, o.id) < ($2, $3)
+ORDER BY o.created_at DESC, o.id DESC
+LIMIT 51
+
+Limit  (cost=0.73..12.50 rows=51 width=76) (actual time=0.016..0.111 rows=51 loops=1)
+  Buffers: shared hit=184
+  ->  Nested Loop  (cost=0.73..564900.64 rows=2447311 width=76) (actual time=0.015..0.108 rows=51 loops=1)
+        Buffers: shared hit=184
+        ->  Index Scan using orders_created_idx on orders o  (cost=0.43..175842.71 rows=2447311 width=37) (actual time=0.008..0.017 rows=51 loops=1)
+              Index Cond: (ROW(created_at, id) < ROW('2026-10-18 08:31:32+05:30'::timestamp with time zone, '2882463'::bigint))
+              Filter: (status = 'delivered'::text)
+              Rows Removed by Filter: 10
+              Buffers: shared hit=31
+        ->  Memoize  (cost=0.30..0.32 rows=1 width=47) (actual time=0.002..0.002 rows=1 loops=51)
+              Cache Key: o.customer_id
+              Cache Mode: logical
+              Hits: 0  Misses: 51  Evictions: 0  Overflows: 0  Memory Usage: 8kB
+              Buffers: shared hit=153
+              ->  Index Scan using customers_pkey on customers c  (cost=0.29..0.31 rows=1 width=47) (actual time=0.001..0.001 rows=1 loops=51)
+                    Index Cond: (id = o.customer_id)
+                    Buffers: shared hit=153
+Planning:
+  Buffers: shared hit=14
+Planning Time: 0.148 ms
+Execution Time: 0.181 ms
+

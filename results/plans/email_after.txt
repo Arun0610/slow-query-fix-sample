@@ -1,0 +1,35 @@
+-- The only query
+-- parameters: [%asha.patel77%]
+SELECT o.id, o.status, o.total_cents, o.created_at, c.id, c.name, c.email
+FROM orders o JOIN customers c ON c.id = o.customer_id
+WHERE true AND c.email ILIKE $1
+ORDER BY o.created_at DESC, o.id DESC
+LIMIT 51
+
+Limit  (cost=1411.40..1411.53 rows=51 width=76) (actual time=0.688..0.694 rows=51 loops=1)
+  Buffers: shared hit=525
+  ->  Sort  (cost=1411.40..1412.15 rows=300 width=76) (actual time=0.687..0.690 rows=51 loops=1)
+        Sort Key: o.created_at DESC, o.id DESC
+        Sort Method: top-N heapsort  Memory: 36kB
+        Buffers: shared hit=525
+        ->  Nested Loop  (cost=103.92..1401.39 rows=300 width=76) (actual time=0.279..0.605 rows=416 loops=1)
+              Buffers: shared hit=525
+              ->  Bitmap Heap Scan on customers c  (cost=99.25..136.53 rows=10 width=47) (actual time=0.267..0.279 rows=14 loops=1)
+                    Recheck Cond: (email ~~* '%asha.patel77%'::text)
+                    Heap Blocks: exact=9
+                    Buffers: shared hit=62
+                    ->  Bitmap Index Scan on customers_email_trgm_idx  (cost=0.00..99.25 rows=10 width=0) (actual time=0.261..0.261 rows=14 loops=1)
+                          Index Cond: (email ~~* '%asha.patel77%'::text)
+                          Buffers: shared hit=53
+              ->  Bitmap Heap Scan on orders o  (cost=4.67..126.18 rows=31 width=37) (actual time=0.005..0.018 rows=30 loops=14)
+                    Recheck Cond: (customer_id = c.id)
+                    Heap Blocks: exact=416
+                    Buffers: shared hit=463
+                    ->  Bitmap Index Scan on orders_customer_created_idx  (cost=0.00..4.66 rows=31 width=0) (actual time=0.002..0.002 rows=30 loops=14)
+                          Index Cond: (customer_id = c.id)
+                          Buffers: shared hit=47
+Planning:
+  Buffers: shared hit=15
+Planning Time: 0.195 ms
+Execution Time: 0.711 ms
+
