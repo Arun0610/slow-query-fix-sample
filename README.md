@@ -80,3 +80,7 @@ Both accept `status`, `email`, `from` and `to` (dates like `2026-03-02`).
 ## How it was measured
 
 PostgreSQL 16.16 with default settings and Go 1.27.5, on a Linux machine with 2 CPU cores. The database, API and benchmark client shared that machine, so there is no network delay in these numbers. Caches were warm. Your numbers will differ, but the plans should look alike.
+
+## Results page
+
+https://arun0610.github.io/slow-query-fix-sample/
